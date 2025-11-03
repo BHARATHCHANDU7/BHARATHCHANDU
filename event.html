@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>EventAlert — Robotic Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    /* === ROBOTIC THEME STYLES === */
+    body {
+      margin: 0;
+      font-family: "Orbitron", sans-serif;
+      background: radial-gradient(circle at 20% 20%, #0a0f18, #05080d 80%);
+      color: #c3e1ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 {
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 30px auto;
+      padding: 20px;
+      background: rgba(15, 25, 40, 0.8);
+      border: 1px solid #00ffff33;
+      border-radius: 20px;
+      box-shadow: 0 0 30px #00ffff33, inset 0 0 20px #00557755;
+      animation: panelPulse 4s infinite alternate;
+    }
+
+    @keyframes panelPulse {
+      from { box-shadow: 0 0 20px #0077ff33, inset 0 0 15px #00ffff22; }
+      to { box-shadow: 0 0 35px #00ffff55, inset 0 0 25px #00ffff44; }
+    }
+
+    input, select, button, textarea {
+      background: rgba(0, 30, 60, 0.6);
+      color: #e6faff;
+      border: 1px solid #00ffff55;
+      border-radius: 8px;
+      padding: 8px;
+      font-family: "Orbitron", sans-serif;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    input:focus, button:hover, textarea:focus {
+      border-color: #00ffffaa;
+      box-shadow: 0 0 10px #00ffff55;
+    }
+
+    button {
+      background: linear-gradient(to right, #00ffff55, #0066ff55);
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .section {
+      margin-top: 30px;
+      padding: 20px;
+      background: rgba(10, 20, 30, 0.7);
+      border: 1px solid #00ffff22;
+      border-radius: 15px;
+      box-shadow: inset 0 0 20px #00445533;
+    }
+
+    .rsvp-list {
+      max-height: 220px;
+      overflow-y: auto;
+      margin-top: 10px;
+      padding-right: 8px;
+    }
+
+    .rsvp-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 40, 60, 0.4);
+      border: 1px solid #00ffff22;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      transition: 0.3s;
+    }
+
+    .rsvp-item:hover {
+      background: rgba(0, 100, 160, 0.3);
+      box-shadow: 0 0 8px #00ffff55;
+    }
+
+    .glow-text {
+      color: #00eaff;
+      text-shadow: 0 0 10px #00ffff, 0 0 20px #00aaff;
+    }
+
+    .countdown {
+      font-size: 1.5em;
+      font-weight: bold;
+      text-align: center;
+      margin: 10px 0;
+      color: #00ffff;
+    }
+
+    .dashboard-cards {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      flex: 1 1 30%;
+      background: rgba(0, 40, 70, 0.4);
+      border-radius: 10px;
+      text-align: center;
+      padding: 15px;
+      border: 1px solid #00ffff33;
+    }
+
+    .card h3 {
+      margin: 5px 0;
+      color: #00ffff;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.8em;
+      color: #88aaff;
+      margin-top: 20px;
+    }
+
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="glow-text">🤖 EventAlert — Robotic Organizer Dashboard</h1>
+    <p>Smart countdowns, predictive no-show detection, and cyber alerts</p>
+
+    <!-- Event Config -->
+    <div class="section">
+      <h2>⚙️ Event Setup</h2>
+      <label>Event Title: <input id="eventTitle" value="Galactic Launch Briefing" /></label>
+      <label>Date & Time: <input type="datetime-local" id="eventDate" /></label>
+    </div>
+
+    <!-- RSVP -->
+    <div class="section">
+      <h2>🧾 RSVP Tracker</h2>
+      <form id="rsvpForm">
+        <input id="name" placeholder="Name" required />
+        <input id="email" placeholder="Email (optional)" />
+        <input id="phone" placeholder="Phone (optional)" />
+        <label><input type="checkbox" id="confirmed" /> Confirmed</label>
+        <button type="submit">Add RSVP</button>
+      </form>
+
+      <div class="rsvp-list" id="rsvpList"></div>
+    </div>
+
+    <!-- Countdown -->
+    <div class="section">
+      <h2>⏳ Countdown</h2>
+      <div class="countdown" id="countdown">Loading...</div>
+      <button onclick="scheduleReminder(60)">Remind 60min before</button>
+      <button onclick="scheduleReminder(30)">Remind 30min before</button>
+      <button onclick="scheduleReminder(10)">Remind 10min before</button>
+    </div>
+
+    <!-- Alert Customizer -->
+    <div class="section">
+      <h2>📡 Alert Customizer</h2>
+      <select id="tone">
+        <option value="friendly">Friendly</option>
+        <option value="urgent">Urgent</option>
+        <option value="playful">Playful</option>
+      </select>
+      <textarea id="template" rows="4" style="width:100%"></textarea>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="section">
+      <h2>📊 Organizer Dashboard</h2>
+      <div class="dashboard-cards">
+        <div class="card"><h3 id="attendeesCount">0</h3><p>Predicted Attendees</p></div>
+        <div class="card"><h3 id="noShowCount">0</h3><p>Predicted No-Shows</p></div>
+        <div class="card"><h3 id="contactableCount">0</h3><p>Contactable Profiles</p></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      © 2025 EventAlert | Robotic ML Attendance Predictor | Local-only Demo
+    </div>
+  </div>
+
+  <script>
+    const titleEl = document.getElementById("eventTitle");
+    const dateEl = document.getElementById("eventDate");
+    const rsvpList = document.getElementById("rsvpList");
+    const toneEl = document.getElementById("tone");
+    const templateEl = document.getElementById("template");
+    let rsvps = JSON.parse(localStorage.getItem("rsvps") || "[]");
+
+    dateEl.value = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 16);
+
+    function saveRSVPs() {
+      localStorage.setItem("rsvps", JSON.stringify(rsvps));
+      renderRSVPs();
+      updateDashboard();
+    }
+
+    function predictAttendance(r) {
+      let p = 0.6;
+      if (r.confirmed) p += 0.25;
+      if (r.email) p += 0.05;
+      if (r.phone) p += 0.05;
+      const days = (new Date(dateEl.value).getTime() - r.ts) / 86400000;
+      if (days <= 1) p -= 0.15;
+      else if (days <= 3) p -= 0.05;
+      else p += 0.05;
+      return Math.min(0.98, Math.max(0.02, p));
+    }
+
+    function renderRSVPs() {
+      rsvpList.innerHTML = "";
+      rsvps.forEach((r, i) => {
+        const div = document.createElement("div");
+        div.className = "rsvp-item";
+        div.innerHTML = `
+          <div>
+            <strong>${r.name}</strong> ${r.confirmed ? "✅" : ""}
+            <div style="font-size:0.8em">${r.email || r.phone || "no contact"}</div>
+          </div>
+          <div style="text-align:right;">
+            <div>Prob: ${(predictAttendance(r) * 100).toFixed(0)}%</div>
+            <button onclick="sendReminder(${i})">Send</button>
+            <button onclick="removeRSVP(${i})">❌</button>
+          </div>
+        `;
+        rsvpList.appendChild(div);
+      });
+    }
+
+    document.getElementById("rsvpForm").onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      if (!name) return alert("Enter a name");
+      rsvps.push({
+        name,
+        email: document.getElementById("email").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        confirmed: document.getElementById("confirmed").checked,
+        ts: Date.now(),
+      });
+      e.target.reset();
+      saveRSVPs();
+    };
+
+    function removeRSVP(i) {
+      rsvps.splice(i, 1);
+      saveRSVPs();
+    }
+
+    function sendReminder(i) {
+      const r = rsvps[i];
+      const msg = templateEl.value
+        .replace("{name}", r.name)
+        .replace("{time}", new Date(dateEl.value).toLocaleString());
+      if (r.email)
+        window.open(`mailto:${r.email}?subject=${encodeURIComponent(titleEl.value)}&body=${encodeURIComponent(msg)}`);
+      else if (r.phone)
+        window.open(`sms:${r.phone}?body=${encodeURIComponent(msg)}`);
+      else alert("No contact info");
+    }
+
+    function updateDashboard() {
+      const total = rsvps.length;
+      const attendees = rsvps.reduce((a, r) => a + predictAttendance(r), 0);
+      const noShows = total - attendees;
+      document.getElementById("attendeesCount").textContent = attendees.toFixed(0);
+      document.getElementById("noShowCount").textContent = Math.max(0, noShows.toFixed(0));
+      document.getElementById("contactableCount").textContent = rsvps.filter(r => r.email || r.phone).length;
+    }
+
+    function scheduleReminder(mins) {
+      if (!("Notification" in window)) return alert("No notification support.");
+      Notification.requestPermission().then(perm => {
+        if (perm !== "granted") return;
+        const delay = new Date(dateEl.value).getTime() - Date.now() - mins * 60000;
+        if (delay <= 0) return alert("That time is past");
+        setTimeout(() => new Notification(`${titleEl.value}`, { body: `Starts soon! (${mins} mins left)` }), delay);
+        alert(`Reminder set for ${mins} mins before event.`);
+      });
+    }
+
+    // Countdown timer
+    setInterval(() => {
+      const diff = new Date(dateEl.value).getTime() - Date.now();
+      if (diff <= 0) document.getElementById("countdown").textContent = "🚀 Event Started";
+      else {
+        const d = Math.floor(diff / 86400000),
+              h = Math.floor((diff / 3600000) % 24),
+              m = Math.floor((diff / 60000) % 60),
+              s = Math.floor((diff / 1000) % 60);
+        document.getElementById("countdown").textContent = `${d}d ${h}h ${m}m ${s}s`;
+      }
+    }, 1000);
+
+    toneEl.onchange = () => updateTemplate();
+    function updateTemplate() {
+      const base = {
+        friendly: "Hi {name}, looking forward to seeing you at {time}!",
+        urgent: "⚠️ {name}, confirm your presence for {time}.",
+        playful: "🤖 {name}, your mission starts at {time}! Be there.",
+      };
+      templateEl.value = base[toneEl.value];
+    }
+    updateTemplate();
+
+    renderRSVPs();
+    updateDashboard();
+  </script>
+</body>
+</html>
